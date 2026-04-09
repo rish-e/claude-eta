@@ -3,12 +3,14 @@
 Lightweight ETA estimator for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Shows a time estimate before each task so you know whether to wait or grab coffee.
 
 ```
-[ETA] ~3-5 min
+[ETA] ~3-5 min — multi-file refactor
 ```
 
-## How it works
+## Modes
 
-A single `UserPromptSubmit` hook analyzes your prompt with keyword heuristics and outputs an ETA. No API keys, no external calls, no token cost — runs entirely locally in ~10ms.
+### Heuristic (default)
+
+Keyword-based estimation. No API key, no external calls, no token cost. Runs locally in ~10ms.
 
 | Prompt pattern | Estimate |
 |---|---|
@@ -19,6 +21,16 @@ A single `UserPromptSubmit` hook analyzes your prompt with keyword heuristics an
 | Long prompts (50+ words) | ~5-10 min |
 | Medium prompts (20-50 words) | ~2-4 min |
 | Everything else | ~1-2 min |
+
+### API
+
+Uses Claude Haiku to analyze your prompt and return a smarter, context-aware estimate. Requires an Anthropic API key. Costs ~100 tokens per prompt (~$0.0001).
+
+```
+[ETA] ~4 min — needs test setup and multi-file changes
+```
+
+Falls back to heuristic mode automatically if the API call fails or no key is set.
 
 ## Install
 
@@ -52,7 +64,7 @@ Add this to your `~/.claude/settings.json` under `hooks.UserPromptSubmit`:
 }
 ```
 
-If you already have `UserPromptSubmit` hooks, add the eta hook entry to your existing `hooks` array:
+If you already have `UserPromptSubmit` hooks, add the eta entry to your existing `hooks` array:
 
 ```json
 {
@@ -62,13 +74,32 @@ If you already have `UserPromptSubmit` hooks, add the eta hook entry to your exi
 }
 ```
 
-### 3. Restart Claude Code
+### 3. Choose your mode
+
+**Heuristic (default)** — no extra setup needed.
+
+**API mode** — set these environment variables (in your `.zshrc`, `.bashrc`, or hook config):
+
+```bash
+export CLAUDE_ETA_MODE=api
+export ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Or inline in the hook command:
+
+```json
+{
+  "type": "command",
+  "command": "CLAUDE_ETA_MODE=api ANTHROPIC_API_KEY=sk-ant-... node ~/.claude-eta/bin/eta.mjs",
+  "timeout": 5
+}
+```
+
+> **Note:** API mode needs a slightly higher timeout (5s) to allow for the Haiku call.
+
+### 4. Restart Claude Code
 
 The ETA will appear as a system note on every prompt.
-
-## Accuracy
-
-Estimates are heuristic-based — they won't be perfect, but they're good enough to tell you "wait at your desk" vs "go do something else." The goal is directional, not precise.
 
 ## Uninstall
 
